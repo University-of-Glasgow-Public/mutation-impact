@@ -2,26 +2,12 @@
 
 import asyncio
 
-from beanie import init_beanie
-from pymongo import AsyncMongoClient
-
+from database.connection import init_database
 from domain.mutation import Mutation
 
 
 async def main():
-    client = AsyncMongoClient("mongodb://localhost:27017")
-
-    db = client.get_database("genie")
-
-    print(type(client))
-    print(type(db))
-
-    await init_beanie(
-        database=db,
-        document_models=[Mutation],
-    )
-
-    print("Beanie initialised")
+    await init_database()
 
     count = await Mutation.count()
     print(count)
