@@ -1,0 +1,13 @@
+from beanie import init_beanie
+from pymongo import AsyncMongoClient
+
+from domain.mutation import Mutation
+
+
+async def init_database() -> None:
+    client = AsyncMongoClient("mongodb://localhost:27017")
+
+    await init_beanie(
+        database=client.genie,
+        document_models=[Mutation],
+    )
