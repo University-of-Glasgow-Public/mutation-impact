@@ -1,0 +1,26 @@
+[project]
+name = "mutation-impact"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "black>=26.10.1",
+    "pre-commit>=4.7.0",
+    "ruff>=0.17.6",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 88
+select = ["E", "F", "I"]  # PEP8 + imports
+fix = true
+
+[tool.ruff.format]
+quote-style = "double"
