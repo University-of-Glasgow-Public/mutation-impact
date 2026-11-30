@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-import csv
 import json
 import re
 from pathlib import Path
 
-from domain.clinical import Clinical
+from mutation_impact.domain.clinical import Clinical
 
 
 async def read_genie_data_file(
-    self, input_filename: str, output_filename: str, file_type: str
+    input_filename: str, output_filename: str, file_type: str
 ) -> None:
 
     genie_version = Path(output_filename).stem
@@ -20,13 +19,13 @@ async def read_genie_data_file(
     ):
 
         if file_type == "clinical_sample":
-            await self._process_clinical_sample(
+            _process_clinical_sample(
                 reader,
                 writer,
             )
 
         elif file_type == "mutations_extended":
-            await self._process_mutations_extended(
+            await _process_mutations_extended(
                 reader,
                 writer,
                 genie_version,
@@ -35,12 +34,12 @@ async def read_genie_data_file(
     print("FINISHED")
 
 
-def _process_clinical_sample(self, reader, writer) -> None:
+def _process_clinical_sample(reader, writer) -> None:
 
     print("Parsing clinical sample file...")
 
-    for line in csv.reader(csv.reader):
-
+    for line in reader:
+        print(line)
         if not line.startswith("GENIE"):
             continue
 
@@ -58,10 +57,10 @@ def _process_clinical_sample(self, reader, writer) -> None:
         }
 
         json.dump(record, writer)
-        writer.write("\n")
+    writer.write("\n")
 
 
-async def _process_mutations_extended(self, reader, writer, genie_version: str) -> None:
+async def _process_mutations_extended(reader, writer, genie_version: str) -> None:
 
     first = True
 
@@ -84,7 +83,7 @@ async def _process_mutations_extended(self, reader, writer, genie_version: str) 
         # Get the protpos field as an integer so it is stored
         # as a number in the JSON output, rather than a string
         # and can be used for sorting and comparison.
-        protpos = self.get_protpos_as_integer(fields[42])
+        protpos = get_protpos_as_integer(fields[42])
 
         exon = ""
 

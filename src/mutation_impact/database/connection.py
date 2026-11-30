@@ -1,6 +1,7 @@
 from beanie import init_beanie
-from domain.mutation import Mutation
 from pymongo import AsyncMongoClient
+
+from mutation_impact.domain.mutation import Mutation
 
 
 async def init_database() -> None:

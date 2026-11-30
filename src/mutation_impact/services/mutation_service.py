@@ -1,4 +1,4 @@
-from domain.mutation import Mutation
+from mutation_impact.domain.mutation import Mutation
 
 
 class MutationService:
