@@ -208,17 +208,3 @@ class Mutation(Document):
         value = int(re.sub(r"[^0-9]", "", hgvs))
 
         return value, value
-
-    def __str__(self) -> str:
-        return (
-            f"Mutation(gene={self.gene}, "
-            f"chromosome={self.chromosome}, "
-            f"start={self.start}, "
-            f"end={self.end}, "
-            f"ref={self.ref}, "
-            f"alt2={self.alt2}, "
-            f"sample={self.sample}, "
-            f"hgvsc={self.hgvsc}, "
-            f"hgvsp={self.hgvsp}, "
-            f"patient={self.patient})"
-        )
