@@ -1,0 +1,5 @@
+{"patient": "GENIE_P001", "sample": "S001", "age": "67", "oncotreeCode": "LUAD", "sampleType": "Primary", "assayId": "MSK-IMPACT341", "cancerType": "Lung Cancer", "cancerTypeDetailed": "Lung Adenocarcinoma"}
+{"patient": "GENIE_P002", "sample": "S002", "age": "54", "oncotreeCode": "BRCA", "sampleType": "Metastasis", "assayId": "MSK-IMPACT468", "cancerType": "Breast Cancer", "cancerTypeDetailed": "Invasive Ductal Carcinoma"}
+{"patient": "GENIE_P003", "sample": "S003", "age": "72", "oncotreeCode": "COAD", "sampleType": "Primary", "assayId": "VICC-01", "cancerType": "Colorectal Cancer", "cancerTypeDetailed": "Colon Adenocarcinoma"}
+{"patient": "GENIE_P004", "sample": "S004", "age": "45", "oncotreeCode": "MEL", "sampleType": "Metastasis", "assayId": "DFCI-ONCOPANEL-3", "cancerType": "Skin Cancer", "cancerTypeDetailed": "Cutaneous Melanoma"}
+{"patient": "GENIE_P005", "sample": "S005", "age": "83", "oncotreeCode": "PAAD", "sampleType": "Primary", "assayId": "MSK-IMPACT505", "cancerType": "Pancreatic Cancer", "cancerTypeDetailed": "Pancreatic Ductal Adenocarcinoma"}

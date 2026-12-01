@@ -1,6 +1,7 @@
 from beanie import init_beanie
 from pymongo import AsyncMongoClient
 
+from mutation_impact.domain.clinical import Clinical
 from mutation_impact.domain.mutation import Mutation
 
 
@@ -9,5 +10,5 @@ async def init_database() -> None:
 
     await init_beanie(
         database=client.genie,
-        document_models=[Mutation],
+        document_models=[Clinical, Mutation],
     )
