@@ -1,6 +1,6 @@
 PATIENT_ID	SAMPLE_ID	AGE	ONCOTREE_CODE	SAMPLE_TYPE	ASSAY_ID	CANCER_TYPE	CANCER_TYPE_DETAILED
 GENIE_P001	S001	67	LUAD	Primary	MSK-IMPACT341	Lung Cancer	Lung Adenocarcinoma
-GENIE_P002	S002	54	BRCA	Metastasis	MSK-IMPACT468	Breast Cancer	Invasive Ductal Carcinoma
-GENIE_P003	S003	72	COAD	Primary	VICC-01	Colorectal Cancer	Colon Adenocarcinoma
-GENIE_P004	S004	45	MEL	Metastasis	DFCI-ONCOPANEL-3	Skin Cancer	Cutaneous Melanoma
+GENIE_P002	S002	<18	BRCA	Metastasis	MSK-IMPACT468	Breast Cancer	Invasive Ductal Carcinoma
+GENIE_P003	S003	>89	COAD	Primary	VICC-01	Colorectal Cancer	Colon Adenocarcinoma
+GENIE_P004	S004	Unknown	MEL	Metastasis	DFCI-ONCOPANEL-3	Skin Cancer	Cutaneous Melanoma
 GENIE_P005	S005	83	PAAD	Primary	MSK-IMPACT505	Pancreatic Cancer	Pancreatic Ductal Adenocarcinoma

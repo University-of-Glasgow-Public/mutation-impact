@@ -86,8 +86,8 @@ class Mutation(Document):
     # Clinical sample data
     patient: str | None = None
 
-    # Integer, <18, >89, Unknown
-    age: str | None = None
+    # <18 changed to 17, >89 changed to 90, Unknown changed to -1
+    age: int | None = None
 
     oncotree_code: str | None = None
     sample_type: str | None = None
@@ -125,19 +125,6 @@ class Mutation(Document):
         return (
             self.oncotree_code is not None and self.oncotree_code.upper() != "UNKNOWN"
         )
-
-    @staticmethod
-    def _age_to_int(age: str) -> int:
-        if age == "<18":
-            return 17
-        if age == ">89":
-            return 90
-        if age.lower() == "unknown":
-            return -1
-        return int(age)
-
-    def is_more_recent_than(self, other: "Mutation") -> bool:
-        return self._age_to_int(self.age) > self._age_to_int(other.age)
 
     def inframe_deletion_matches_or_is_smaller(
         self,

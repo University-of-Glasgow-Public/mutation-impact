@@ -1,22 +1,25 @@
 # main.py
 
 import asyncio
+from pathlib import Path
 
-from database.connection import init_database
-from domain.mutation import Mutation
+from mutation_impact.services.genie_to_json import process_clinical_sample
 
 
 async def main():
-    await init_database()
 
-    count = await Mutation.count()
-    print(count)
+    input_file = (
+        Path(__file__).parent / "tests" / "test_data" / "data_clinical_sample.txt"
+    )
 
-    mutation = Mutation(gene="TP53", chromosome="17", position=7579472)
-    await mutation.insert()
+    output_file = (
+        Path(__file__).parent / "tests" / "test_data" / "clinical_sample.jsonl"
+    )
 
-    count = await Mutation.count()
-    print(count)
+    process_clinical_sample(
+        input_file,
+        output_file,
+    )
 
 
 asyncio.run(main())

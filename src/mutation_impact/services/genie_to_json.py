@@ -24,10 +24,12 @@ def process_clinical_sample(input_filename: str, output_filename: str) -> None:
 
             fields = line.rstrip("\n").split("\t")
 
+            age = _get_age_as_integer(fields[2])
+
             record = {
                 "patient": fields[0],
                 "sample": fields[1],
-                "age": fields[2],
+                "age": age,
                 "oncotreeCode": fields[3],
                 "sampleType": fields[4],
                 "assayId": fields[5],
@@ -213,3 +215,21 @@ def _get_codon_from_frameshift_mutation(hgvsp: str, protpos: int | None) -> int 
         return int(numbers)
     except ValueError:
         return protpos
+
+
+def _get_age_as_integer(age: str | None) -> int | None:
+    if age is None:
+        return None
+
+    age = age.strip()
+
+    if age.lower() == "unknown":
+        return -1
+
+    if age == "<18":
+        return 17
+
+    if age == ">89":
+        return 90
+
+    return int(age)

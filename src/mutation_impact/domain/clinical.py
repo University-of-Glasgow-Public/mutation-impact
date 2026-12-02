@@ -8,7 +8,7 @@ class Clinical(Document):
 
     patient: str | None = None
     sample: str | None = None
-    age: str | None = None
+    age: int | None = None
     oncotree_code: str | None = Field(alias="oncotreeCode")
     cancer_type: str | None = Field(alias="cancerType")
     cancer_type_detailed: str | None = Field(alias="cancerTypeDetailed")
