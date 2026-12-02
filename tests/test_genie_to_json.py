@@ -71,7 +71,7 @@ def test_process_clinical_sample(tmp_path):
 async def test_process_mutations_extended(tmp_path):
     input_file = Path(__file__).parent / "test_data" / "data_mutations_extended.txt"
 
-    output_file = Path(__file__).parent / "test_data" / "geniev18_0.jsonl"
+    output_file = tmp_path / "geniev18_0.jsonl"
 
     await process_mutations_extended(
         input_file,
