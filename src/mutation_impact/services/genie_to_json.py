@@ -94,11 +94,20 @@ async def process_mutations_extended(input_filename: str, output_filename: str) 
             if ":" in fields[37]:
                 hgvsc = fields[37].split(":", 1)[1]
 
-            hgvsp_codon = ""
+            hgvsp_codon = None
             if fields[9] == "Nonsense_Mutation":
                 hgvsp_codon = _get_codon_from_nonsense_mutation(fields[39], protpos)
             elif "Frame_Shift" in fields[9]:
                 hgvsp_codon = _get_codon_from_frameshift_mutation(fields[39], protpos)
+
+            # If the HGVSp codon is not None, log if it does not matchthe protpos field.
+            if hgvsp_codon is not None:
+                if protpos != hgvsp_codon:
+                    print(
+                        f"Mismatch: protpos={protpos}, "
+                        f"hgvsp={fields[39]}, "
+                        f"hgvsp_codon={hgvsp_codon}"
+                    )
 
             mutation = {
                 "genieVersion": genie_version,
@@ -138,8 +147,8 @@ async def process_mutations_extended(input_filename: str, output_filename: str) 
                 "sampleType": clinical.sample_type,
             }
 
-        json.dump(mutation, writer)
-        writer.write("\n")
+            json.dump(mutation, writer)
+            writer.write("\n")
     print("FINISHED")
 
 
@@ -186,7 +195,8 @@ def _get_codon_from_frameshift_mutation(hgvsp: str, protpos: int | None) -> int 
     # If the HGVSp field contains fs, split it and take the part
     # before the fs, else take the whole string.
     # Then remove any non-numeric characters to extract the codon number.
-    # TODO check is 'Ter' is used.
+    # TODO check is there is any without fs but have * a and a number after it.
+    # e.g., p.Lys267Arg*9. as this becomes 2679
     if "fs" in hgvsp:
         numbers = re.sub(r"[^0-9]", "", hgvsp.split("fs")[0])
     else:
