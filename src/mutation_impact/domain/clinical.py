@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from beanie import Document
-from pydantic import Field
 
 
 class Clinical(Document):
@@ -26,11 +25,11 @@ class Clinical(Document):
     patient: str | None = None
     sample: str | None = None
     age: int | None = None
-    oncotree_code: str | None = Field(alias="oncotreeCode")
-    cancer_type: str | None = Field(alias="cancerType")
-    cancer_type_detailed: str | None = Field(alias="cancerTypeDetailed")
-    sample_type: str | None = Field(alias="sampleType")
-    assay_id: str | None = Field(alias="assayId")
+    oncotree_code: str | None
+    cancer_type: str | None
+    cancer_type_detailed: str | None
+    sample_type: str | None
+    assay_id: str | None
 
     class Settings:
         """

@@ -6,6 +6,8 @@ from mutation_impact.domain.mutation import Mutation
 
 
 async def init_database() -> None:
+
+    print("Initializing database connection...")
     client = AsyncMongoClient("mongodb://localhost:27017")
 
     await init_beanie(

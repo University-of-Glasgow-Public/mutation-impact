@@ -148,6 +148,11 @@ class Mutation(Document):
     is_countable: bool = False
 
     class Settings:
+        """
+        Beanie Settings
+        Maps this document to the MongoDB 'mutations' collection.
+        """
+
         name = "mutations"
 
     # Considered a duplicate if the patient and hgvsp are the same
@@ -164,9 +169,11 @@ class Mutation(Document):
     def protpos_as_string(self) -> str:
         return "" if self.protpos is None else str(self.protpos)
 
+    @property
     def is_primary(self) -> bool:
         return self.sample_type is not None and self.sample_type.lower() == "primary"
 
+    @property
     def has_oncotree_code(self) -> bool:
         return (
             self.oncotree_code is not None and self.oncotree_code.lower() != "unknown"
@@ -232,7 +239,7 @@ class Mutation(Document):
             and this_range[1] <= assessment_range[1]
         )
 
-    # Shold throw a value error if the HGVS string does not contain a numeric value
+    # Should throw a value error if the HGVS string does not contain a numeric value
     @staticmethod
     def _get_lower_and_upper_values_from_hgvs_for_inframe_deletion(
         hgvs: str,
