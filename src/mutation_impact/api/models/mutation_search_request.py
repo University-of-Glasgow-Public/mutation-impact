@@ -26,4 +26,4 @@ class MutationSearchRequest(BaseModel):
     variant_classifications: list[str] | None = None
     variant_consequences: list[str] | None = None
     skip: int = 0
-    limit: int = 100  #
+    limit: int = 50000  #

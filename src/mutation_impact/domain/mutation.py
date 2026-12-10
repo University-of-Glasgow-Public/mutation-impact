@@ -131,8 +131,8 @@ class Mutation(Document):
 
     # Clinical sample data
     patient: str | None = None
-    # <18 changed to 17, >89 changed to 90, Unknown changed to -1
-    age: int | None = None
+    age_in_days: int | None = None
+    seq_year: int | None = None
     oncotree_code: str | None = None
     sample_type: str | None = None
     assay_id: str | None = None
