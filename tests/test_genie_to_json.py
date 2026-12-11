@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from mutation_impact.services.genie_to_json import (
+from mutation_impact.services.create_clinicals_json import (
     process_clinical_sample,
     process_mutations_extended,
 )

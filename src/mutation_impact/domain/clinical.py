@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from beanie import Document
+from pydantic import Field
 
 
 class Clinical(Document):
@@ -38,6 +39,10 @@ class Clinical(Document):
     sample_type: str | None
     assay_id: str | None
     sample_class: str | None
+    selected_for_prevalence: bool = Field(
+        default=False,
+        description="Whether this sample is used in prevalence calculations",
+    )
 
     class Settings:
         """
@@ -46,3 +51,6 @@ class Clinical(Document):
         """
 
         name = "clinicals"
+        indexes = [
+            "sample",
+        ]

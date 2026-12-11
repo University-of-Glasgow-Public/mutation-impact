@@ -1,16 +1,16 @@
 Python code to process GENIE data and create a mutations database in MongoDB.
-Pipeline:
+Pipeline encapsulated within Snakefile:
 1. Request access and download data_clinical_sample.txt and data_mutations_extended.txt.
 2. Run generate_clinicals.py {path to data_clinical_sample.txt} {path to clinicals.jsonl} {path to clinicals.log}.
 3. Create a clinicals collection in MongoDB and import output file clinicals.jsonl into the new collection.
-4. Create an index on sample and run generate_clinicals_dedup.py {path to clinicals_dedup.jsonl} {path to deduplication.log}.
-5. Rename the clinicals collection to clinicals_orig (or delete all documents).
-6. If you renamed the collection recreate the clinicals collection in MongoD and then import the deduplicated output file clinicals_dedup.jsonl into the new or emptied clinicals collection.
-7. Run generate_mutations.py {path to data_mutations_extended.txt} {path to {genie_version}.jsonl} {path to mutations.log}.
+4. Create an index on sample and run generate_clinicals_dedup.py {path to deduplication.log}.
+5. Run generate_mutations.py {path to data_mutations_extended.txt} {path to {genie_version}.jsonl} {path to mutations.log}.
 8. Create a mutations collection in MongoDB and import mutations output file {genie_version}.jsonl into mutations collection in Mongodb.
 9. Create an index on searchable attributes: gene, hgvsc, hgvsp, protpos, variant_classification and consequence.
 
 N.b.
-1. The mutations output must be named after the Genie version as this is used to annotate each record with the version.
-2. Deduplication is not perfect but a best approximation to ensure one sample per patient, and is based on a hard-coded prioritisation that rates sample types in this order: "Primary", "Not Applicable or Heme", "Metastasis", "Unspecified", "Not Collected", and generally rates most recent samples highest (unless an earlier sample has a known oncotree code and the later sample's code is "UNKNOWN") with most recent generally based on age in days and where not know sequencing year.
-3. For version 20.0 there should be 285,091 documents in the clinicals_orig, 239,294 records in clinicals and 2,813,332 documents in mutations.
+1. The mutations output must be named after the Genie version as this is used to annotate each record with the version. This is handled in {GENIE_VERSION} in the Snakemake file.
+2. Deduplication is a flagging process using the selected_for_prevalence flag in the Clinical class. There should be only one sample per patient where this flag is set to true.
+It not a perfect process but a best approximation to ensure one sample per patient, and is based on a hard-coded prioritisation that rates sample types in this order: "Primary", "Not Applicable or Heme", "Metastasis", "Unspecified", "Not Collected", and generally rates most recent samples highest (unless an earlier sample has a known oncotree code and the later sample's code is "UNKNOWN") with most recent generally based on age in days and where not known then on sequencing year. If sample types and age or seq year are equal and all have a known oncotree code then (generally then only differing in assay id) the first one found is selected.
+3. For version 20.0 there should be 285,091 documents with sample class "Tumor" (4778 ctDNA samples excluded) in the clinicals_orig, 239,294 records in clinicals and 2,813,332 documents in mutations.
+4. For version 20.0 not all clinical records in data_clinical_sample.txt have an age value. 4078 patients do not have an age in years or days. Where values are either "witheld" (n = 10) or "unknown" (n = 1459) these are set to -1. Similarly where age is "<18" the value is set to be -1 (n = 73). Where age is ">89" the value is set to be 90 (n = 2543).

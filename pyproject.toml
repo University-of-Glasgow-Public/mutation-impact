@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.165.1",
     "pymongo>=4.14.1",
     "pytest>=9.2.0",
+    "snakemake>=9.27.2",
 ]
 
 [dependency-groups]

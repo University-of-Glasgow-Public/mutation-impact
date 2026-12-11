@@ -4,7 +4,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-from mutation_impact.services.genie_to_json import (
+from mutation_impact.services.create_mutations_json import (
     process_mutations_extended,
 )
 

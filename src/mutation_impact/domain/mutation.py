@@ -154,6 +154,14 @@ class Mutation(Document):
         """
 
         name = "mutations"
+        indexes = [
+            "gene",
+            "hgvsc",
+            "hgvsp",
+            "protpos",
+            "variant_classification",
+            "consequence",
+        ]
 
     # Considered a duplicate if the patient and hgvsp are the same
     @property
