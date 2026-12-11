@@ -55,8 +55,8 @@ def select_most_recent(records):
         return max(
             with_age,
             key=lambda r: (
-                r.age_in_days,
                 r.oncotree_code and r.oncotree_code.lower() != "unknown",
+                r.age_in_days,
             ),
         )
 
@@ -65,8 +65,8 @@ def select_most_recent(records):
         return max(
             with_year,
             key=lambda r: (
-                r.seq_year,
                 r.oncotree_code and r.oncotree_code.lower() != "unknown",
+                r.seq_year,
             ),
         )
 
