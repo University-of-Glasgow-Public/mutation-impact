@@ -22,14 +22,6 @@ TUMOUR_PRIORITY = [
 ]
 
 
-def get_age(record):
-    return record.age_in_days
-
-
-def get_seq_year(record):
-    return record.seq_year
-
-
 def has_age(record):
     # second conditional is used to return false where age as an int is an approximation
     # resuting from instances where original age was "withheld", "unknown" or "<17".

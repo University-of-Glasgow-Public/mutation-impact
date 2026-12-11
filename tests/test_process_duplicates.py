@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 
 from mutation_impact.services.process_duplicates import (
+    has_age,
+    has_seq_year,
     select_best_record,
     select_most_recent,
 )
@@ -16,6 +18,26 @@ class ClinicalRecord:
     age_in_days: int | None = None
     seq_year: int | None = None
     oncotree_code: str | None = None
+
+
+def test_has_age():
+
+    with_age = ClinicalRecord(age_in_days=100)
+    with_negative_age = ClinicalRecord(age_in_days=-1)
+    without_age = ClinicalRecord()
+
+    assert has_age(with_age)
+    assert not has_age(with_negative_age)
+    assert not has_age(without_age)
+
+
+def test_has_seq_year():
+
+    with_seq_year = ClinicalRecord(seq_year=2017)
+    without_seq_year = ClinicalRecord()
+
+    assert has_seq_year(with_seq_year)
+    assert not has_seq_year(without_seq_year)
 
 
 def test_returns_none_when_no_matching_sample_types():
@@ -105,6 +127,26 @@ def test_selects_highest_age_in_seq_years():
 
     newer = ClinicalRecord(
         sample="S2",
+        seq_year=2020,
+        oncotree_code="BRCA",
+    )
+
+    result = select_most_recent([older, newer])
+
+    assert result is newer
+
+
+def test_selects_highest_age_in_seq_years_with_all_negative_age():
+    older = ClinicalRecord(
+        sample="S1",
+        age_in_days=-1,
+        seq_year=2019,
+        oncotree_code="BRCA",
+    )
+
+    newer = ClinicalRecord(
+        sample="S2",
+        age_in_days=-1,
         seq_year=2020,
         oncotree_code="BRCA",
     )
