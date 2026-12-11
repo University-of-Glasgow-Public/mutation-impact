@@ -57,7 +57,8 @@ rule deduplicate_clinicals:
 
 rule generate_mutations:
     input:
-        f"{DATA_DIR}/data_mutations_extended.txt"
+        log=f"{LOG_DIR}/deduplication.log",
+        data=f"{DATA_DIR}/data_mutations_extended.txt"
     output:
         f"{OUTPUT_DIR}/{GENIE_VERSION}.jsonl"
     params:
@@ -65,7 +66,7 @@ rule generate_mutations:
     shell:
         """
         python -m generate_mutations \
-            {input} \
+            {input.data} \
             {output} \
             {params.log}
         """
