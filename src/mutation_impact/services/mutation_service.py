@@ -61,6 +61,23 @@ async def find_matching_mutations_by_gene_and_consequence_contains(
     return matching_mutations
 
 
+async def find_matching_nonsense_mutations_by_gene_and_protein_position(
+    gene: str, protpos: int
+) -> list[Mutation]:
+    query = {}
+    query["gene"] = gene
+    query["protpos"] = {"$gte": protpos}
+    query["variant_classification"] = {
+        "$in": [
+            "Frame_Shift_Del",
+            "Frame_Shift_Ins",
+            "Nonsense_Mutation",
+        ]
+    }
+    matching_mutations = await Mutation.find(query).to_list()
+    return matching_mutations
+
+
 async def find_matching_inframe_deletions(gene: str, hgvsc: str) -> list[Mutation]:
     query = {}
     query["gene"] = gene
