@@ -3,6 +3,8 @@
 import logging
 from collections import defaultdict
 
+from bson import ObjectId
+
 from mutation_impact.database.connection import init_database
 from mutation_impact.domain.clinical import Clinical
 
@@ -98,49 +100,48 @@ def select_best_record(patient_id, records):
 
 async def process_clinicals(log_filename: str) -> None:
 
-    await init_database()
-
     logging.basicConfig(
         filename=log_filename,
         level=logging.INFO,
         format="%(asctime)s %(message)s",
     )
+    await init_database()
     clinicals = await Clinical.find_all().to_list()
+    selected_ids = select_canonical_records(clinicals)
+    # Flag selected records
+    for selected_id in selected_ids:
+        await Clinical.find_one(Clinical.id == selected_id).update(
+            {"$set": {"selected_for_prevalence": True}}
+        )
 
-    patient_ids = {clinical.patient for clinical in clinicals}
+
+def select_canonical_records(records: list[Clinical]) -> list[ObjectId]:
+    """
+    Takes a list of Clinical records from the MongoDB representation
+    of data_clinical_sample.txt and picks the canonical sample for each patient
+    returning a list of primary keys for the records selected.
+    The record selected in the most recent sample with a known oncotree code
+    prioritising according to the TUMOUR_PRIORITY list above.
+    """
+    print(f"Processing {len(records)} clinicals records")
     patients = defaultdict(list)
-
-    for clinical in clinicals:
+    for clinical in records:
         patients[clinical.patient].append(clinical)
 
-    selected_records = []
     selected_ids = []
-    conflicting_patients = 0
-    conflicting_sample_types = 0
-    conflicting_patients_with_same_cancer_type = 0
+    patients_with_multiple_oncotree_codes = 0
+    patients_with_primary_and_heme = 0
     patient_with_single_sample = 0
     patient_with_none = 0
     for patient, records in patients.items():
         if len(records) > 1:
 
             oncotrees = {r.oncotree_code for r in records if r.oncotree_code}
-            cancer_types = {r.cancer_type for r in records if r.cancer_type}
             sample_types = {r.sample_type for r in records if r.sample_type}
-
             if "Primary" in sample_types and "Not Applicable or Heme" in sample_types:
-                conflicting_sample_types += 1
-                logger.warning(
-                    "Patient %s has %s records with conflicting sample types: %s ",
-                    patient,
-                    len(records),
-                    [r.sample_type for r in records],
-                )
-
+                patients_with_primary_and_heme += 1
             if len(oncotrees) > 1:
-                conflicting_patients += 1
-                if len(cancer_types) == 1:
-                    conflicting_patients_with_same_cancer_type += 1
-
+                patients_with_multiple_oncotree_codes += 1
             selected = select_best_record(patient, records)
 
         else:
@@ -148,8 +149,6 @@ async def process_clinicals(log_filename: str) -> None:
             selected = records[0]
 
         if selected:
-            selected_records.append(selected)
-            selected.selected_for_prevalence = True
             selected_ids.append(selected.id)
         else:
             logger.warning(
@@ -159,27 +158,22 @@ async def process_clinicals(log_filename: str) -> None:
             )
             patient_with_none += 1
 
-    # Flag selected records
-    for selected_id in selected_ids:
-        await Clinical.find_one(Clinical.id == selected_id).update(
-            {"$set": {"selected_for_prevalence": True}}
-        )
-
     logger.info(
         "Total %s records, selected %s records, unique patient ids: %s, "
         "single sample patients: %s, zero sample patients: %s, "
         "patients with more than one OncoTree code: %s, "
         "patients with conflicting codes with same cancer type: %s, "
         "Patients with conflicting sample type: %s.",
-        len(clinicals),
-        len(selected_records),
-        len(patient_ids),
+        len(records),
+        len(selected_ids),
+        len(patients),
         patient_with_single_sample,
         patient_with_none,
-        conflicting_patients,
-        conflicting_patients_with_same_cancer_type,
-        conflicting_sample_types,
+        patients_with_multiple_oncotree_codes,
+        patients_with_primary_and_heme,
     )
+
+    return selected_ids
 
 
 if __name__ == "__main__":

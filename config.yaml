@@ -1,0 +1,3 @@
+DATA_DIR: "/Users/paul.grimwood/genie_data/data"
+OUTPUT_DIR: "/Users/paul.grimwood/genie_data/output"
+LOG_DIR: "/Users/paul.grimwood/genie_data/logs"

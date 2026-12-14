@@ -2,22 +2,27 @@
 
 from dataclasses import dataclass
 
+from bson import ObjectId
+
 from mutation_impact.services.process_duplicates import (
     has_age,
     has_seq_year,
     select_best_record,
+    select_canonical_records,
     select_most_recent,
 )
 
 
 @dataclass
 class ClinicalRecord:
+    id: ObjectId | None = None
     sample: str = "S1"
     patient: str = "P1"
     sample_type: str | None = None
     age_in_days: int | None = None
     seq_year: int | None = None
     oncotree_code: str | None = None
+    cancer_type: str = "Non-Small Cell Lung Cancer"
 
 
 def test_has_age():
@@ -156,7 +161,7 @@ def test_selects_highest_age_in_seq_years_with_all_negative_age():
     assert result is newer
 
 
-def test_selects_lowest_age_in_age_in_days():
+def test_selects_lowest_age_in_age_in_days_code_unknown():
     older = ClinicalRecord(
         sample="S1",
         age_in_days=100,
@@ -174,7 +179,7 @@ def test_selects_lowest_age_in_age_in_days():
     assert result is older
 
 
-def test_selects_lowest_age_in_seq_years():
+def test_selects_lowest_age_in_seq_years_code_unknown():
     older = ClinicalRecord(
         sample="S1",
         seq_year=2019,
@@ -226,3 +231,110 @@ def test_selects_none_with_no_age_or_seq_year():
     result = select_most_recent([older, newer])
 
     assert result is None
+
+
+def test_selects_canonical_records():
+
+    id1 = ObjectId("507f1f77bcf86cd799439011")
+    id2 = ObjectId("507f1f77bcf86cd799439012")
+    id3 = ObjectId("507f1f77bcf86cd799439013")
+    id4 = ObjectId("507f1f77bcf86cd799439014")
+    id5 = ObjectId("507f1f77bcf86cd799439015")
+    id6 = ObjectId("507f1f77bcf86cd799439016")
+    id7 = ObjectId("507f1f77bcf86cd799439017")
+    id8 = ObjectId("507f1f77bcf86cd799439018")
+    id9 = ObjectId("507f1f77bcf86cd799439019")
+    olderP1 = ClinicalRecord(
+        id=id1,
+        patient="P1",
+        sample="P1=S1",
+        age_in_days=-1,
+        seq_year=2019,
+        oncotree_code="BRCA",
+        sample_type="Primary",
+    )
+    newerP1 = ClinicalRecord(
+        id=id2,
+        patient="P1",
+        sample="P1-S2",
+        age_in_days=-1,
+        seq_year=2020,
+        oncotree_code="BRCA",
+        sample_type="Primary",
+    )
+    singleP2 = ClinicalRecord(
+        id=id3,
+        patient="P2",
+        sample="P2-S1",
+        age_in_days=700,
+        oncotree_code="BRCA",
+        sample_type="Primary",
+    )
+    oldestP3 = ClinicalRecord(
+        id=id4,
+        patient="P3",
+        sample="P3=S1",
+        age_in_days=500,
+        oncotree_code="BRCA",
+        sample_type="Primary",
+    )
+    middleP3 = ClinicalRecord(
+        id=id5,
+        patient="P3",
+        sample="P3-S2",
+        age_in_days=600,
+        oncotree_code="BRCA",
+        sample_type="Primary",
+    )
+    newestP3 = ClinicalRecord(
+        id=id6,
+        patient="P3",
+        sample="P3-S3",
+        age_in_days=700,
+        oncotree_code="UNKNOWN",
+        sample_type="Primary",
+    )
+    oldestP4 = ClinicalRecord(
+        id=id7,
+        patient="P4",
+        sample="P4=S1",
+        age_in_days=500,
+        oncotree_code="BRCA",
+        sample_type="Primary",
+    )
+    middleP4 = ClinicalRecord(
+        id=id8,
+        patient="P4",
+        sample="P4-S2",
+        age_in_days=600,
+        oncotree_code="BRCA",
+        sample_type="Metastasis",
+    )
+    newestP4 = ClinicalRecord(
+        id=id9,
+        patient="P4",
+        sample="P4-S3",
+        age_in_days=700,
+        oncotree_code="UNKNOWN",
+        sample_type="Primary",
+    )
+
+    result = select_canonical_records(
+        [
+            olderP1,
+            newerP1,
+            singleP2,
+            oldestP3,
+            middleP3,
+            newestP3,
+            oldestP4,
+            middleP4,
+            newestP4,
+        ]
+    )
+
+    assert len(result) == 4
+    assert result[0] == id2
+    assert result[1] == id3
+    assert result[2] == id5
+    assert result[3] == id7

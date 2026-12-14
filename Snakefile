@@ -2,24 +2,23 @@
 
 GENIE_VERSION = "v20.0"
 
-DATA_DIR = "/Users/paul.grimwood/genie_data/data"
-OUTPUT_DIR = "/Users/paul.grimwood/genie_data/output"
-LOG_DIR = "/Users/paul.grimwood/genie_data/logs"
+
+configfile: "config.yaml"
 
 rule all:
     input:
-        f"{OUTPUT_DIR}/clinicals_imported.flag",
-        f"{LOG_DIR}/deduplication.log",
-        f"{OUTPUT_DIR}/mutations_imported.flag"
+        f"{config['OUTPUT_DIR']}/clinicals_imported.flag",
+        f"{config['LOG_DIR']}/deduplication.log",
+        f"{config['OUTPUT_DIR']}/mutations_imported.flag"
 
 
 rule generate_clinicals:
     input:
-        f"{DATA_DIR}/data_clinical_sample.txt"
+        f"{config['DATA_DIR']}/data_clinical_sample.txt"
     output:
-        f"{OUTPUT_DIR}/clinicals.jsonl"
+        f"{config['OUTPUT_DIR']}/clinicals.jsonl"
     params:
-        log=f"{LOG_DIR}/clinicals.log"
+        log=f"{config['LOG_DIR']}/clinicals.log"
     shell:
         """
         python -m generate_clinicals \
@@ -31,9 +30,9 @@ rule generate_clinicals:
 
 rule import_clinicals:
     input:
-        f"{OUTPUT_DIR}/clinicals.jsonl"
+        f"{config['OUTPUT_DIR']}/clinicals.jsonl"
     output:
-        touch(f"{OUTPUT_DIR}/clinicals_imported.flag")
+        touch(f"{config['OUTPUT_DIR']}/clinicals_imported.flag")
     shell:
         """
         mongoimport \
@@ -45,9 +44,9 @@ rule import_clinicals:
 
 rule deduplicate_clinicals:
     input:
-        f"{OUTPUT_DIR}/clinicals_imported.flag"
+        f"{config['OUTPUT_DIR']}/clinicals_imported.flag"
     output:
-        f"{LOG_DIR}/deduplication.log"
+        f"{config['LOG_DIR']}/deduplication.log"
     shell:
         """
         python -m update_clinicals_dedup \
@@ -57,12 +56,12 @@ rule deduplicate_clinicals:
 
 rule generate_mutations:
     input:
-        log=f"{LOG_DIR}/deduplication.log",
-        data=f"{DATA_DIR}/data_mutations_extended.txt"
+        log=f"{config['LOG_DIR']}/deduplication.log",
+        data=f"{config['DATA_DIR']}/data_mutations_extended.txt"
     output:
-        f"{OUTPUT_DIR}/{GENIE_VERSION}.jsonl"
+        f"{config['OUTPUT_DIR']}/{GENIE_VERSION}.jsonl"
     params:
-        log=f"{LOG_DIR}/mutations.log"
+        log=f"{config['LOG_DIR']}/mutations.log"
     shell:
         """
         python -m generate_mutations \
@@ -74,9 +73,9 @@ rule generate_mutations:
 
 rule import_mutations:
     input:
-        f"{OUTPUT_DIR}/{GENIE_VERSION}.jsonl"
+        f"{config['OUTPUT_DIR']}/{GENIE_VERSION}.jsonl"
     output:
-        touch(f"{OUTPUT_DIR}/mutations_imported.flag")
+        touch(f"{config['OUTPUT_DIR']}/mutations_imported.flag")
     shell:
         """
         mongoimport \
