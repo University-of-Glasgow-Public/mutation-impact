@@ -162,7 +162,6 @@ def select_canonical_records(records: list[Clinical]) -> list[ObjectId]:
         "Total %s records, selected %s records, unique patient ids: %s, "
         "single sample patients: %s, zero sample patients: %s, "
         "patients with more than one OncoTree code: %s, "
-        "patients with conflicting codes with same cancer type: %s, "
         "Patients with conflicting sample type: %s.",
         len(records),
         len(selected_ids),

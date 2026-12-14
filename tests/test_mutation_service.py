@@ -8,7 +8,9 @@ from mutation_impact.api.models.mutation_search_request import (
     MutationSearchRequest,
 )
 from mutation_impact.services.mutation_service import (
+    get_lower_and_upper_values_from_hgvs,
     search_mutations,
+    variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc,
 )
 
 
@@ -36,7 +38,7 @@ async def test_search_mutations_for_splice_variant_matches(
         {
             "gene": "MET",
             "hgvsc": "c.3028+1G>T",
-            "variantClassification": {"$in": ["Splice_Region,Splice_Site"]},
+            "variant_classification": {"$in": ["Splice_Region,Splice_Site"]},
         }
     )
 
@@ -65,7 +67,7 @@ async def test_search_mutations_for_missense_matches(
         {
             "gene": "TP53",
             "hgvsc": "c.817C>T",
-            "variantClassification": {"$in": ["Missense_Mutation"]},
+            "variant_classification": {"$in": ["Missense_Mutation"]},
         }
     )
 
@@ -139,7 +141,9 @@ async def test_search_mutations_for_frameshift_and_nonsense_matches(
 async def test_search_mutations_with_no_filters(
     mock_mutation,
 ):
-    request = MutationSearchRequest()
+    request = MutationSearchRequest(
+        gene="MET",
+    )
 
     mock_query = MagicMock()
     mock_query.skip.return_value = mock_query
@@ -150,7 +154,11 @@ async def test_search_mutations_with_no_filters(
 
     await search_mutations(request)
 
-    mock_mutation.find.assert_called_once_with({})
+    mock_mutation.find.assert_called_once_with(
+        {
+            "gene": "MET",
+        }
+    )
 
 
 @pytest.mark.asyncio
@@ -159,6 +167,7 @@ async def test_search_mutations_applies_pagination(
     mock_mutation,
 ):
     request = MutationSearchRequest(
+        gene="MET",
         skip=25,
         limit=50,
     )
@@ -174,3 +183,73 @@ async def test_search_mutations_applies_pagination(
 
     mock_query.skip.assert_called_once_with(25)
     mock_query.limit.assert_called_once_with(50)
+
+
+def test_get_lower_and_upper_values_from_hgvs():
+    # Range values
+    assert get_lower_and_upper_values_from_hgvs("p.Glu746_Ala750del") == (746, 750)
+
+    assert get_lower_and_upper_values_from_hgvs("c.2235_2249del") == (2235, 2249)
+
+    # Single values
+    assert get_lower_and_upper_values_from_hgvs("p.L747del") == (747, 747)
+
+    assert get_lower_and_upper_values_from_hgvs("c.2240del") == (2240, 2240)
+
+    # Invalid values
+    with pytest.raises(ValueError):
+        get_lower_and_upper_values_from_hgvs("p.GluAlaDel")
+
+    with pytest.raises(ValueError):
+        get_lower_and_upper_values_from_hgvs("")
+
+    with pytest.raises(TypeError):
+        get_lower_and_upper_values_from_hgvs(None)
+
+
+def test_inframe_deletion_matches_or_is_smaller_based_on_hgvsc():
+
+    # Exact coding HGVS match
+    assert variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2235_2249del", "c.2235_2249del"
+    )
+    # Smaller deletion is contained within assessment region
+    assert variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2238_2246del",
+        "c.2235_2249del",
+    )
+    # Smaller deletion is contained within assessment region
+    assert variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2235_2246del",
+        "c.2235_2249del",
+    )
+    # Smaller deletion is contained within assessment region
+    assert variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2248_2249del",
+        "c.2235_2249del",
+    )
+    # Smaller deletion is not contained within assessment region
+    assert not variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2248_2250del",
+        "c.2235_2249del",
+    )
+    # Smaller deletion is not contained within assessment region
+    assert not variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2250_2251del",
+        "c.2235_2249del",
+    )
+    # larger deletion is not contained within assessment region
+    assert not variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2234_2250del",
+        "c.2235_2249del",
+    )
+    # larger deletion is not contained within assessment region
+    assert not variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2214_2245del",
+        "c.2235_2249del",
+    )
+    # larger deletion is not contained within assessment region
+    assert not variant1_matches_or_is_smaller_than_variant2_based_on_hgvsc(
+        "c.2248_2298del",
+        "c.2235_2249del",
+    )

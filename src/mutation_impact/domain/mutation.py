@@ -1,5 +1,4 @@
 import logging
-import re
 
 from beanie import Document
 
@@ -143,10 +142,6 @@ class Mutation(Document):
     # GENIE dataset version derived from the output filename
     genie_version: str | None = None
 
-    # Not persisted
-    is_duplicate: bool = False
-    is_countable: bool = False
-
     class Settings:
         """
         Beanie Settings
@@ -162,106 +157,3 @@ class Mutation(Document):
             "variant_classification",
             "consequence",
         ]
-
-    # Considered a duplicate if the patient and hgvsp are the same
-    @property
-    def key_for_duplicate_removal_hgvsp(self) -> str:
-        return f"{self.patient}:{self.hgvsp}"
-
-    # Also considered a duplicate if the patient and hgvsc are the same
-    @property
-    def key_for_duplicate_removal_hgvsc(self) -> str:
-        return f"{self.patient}:{self.hgvsc}"
-
-    @property
-    def protpos_as_string(self) -> str:
-        return "" if self.protpos is None else str(self.protpos)
-
-    @property
-    def is_primary(self) -> bool:
-        return self.sample_type is not None and self.sample_type.lower() == "primary"
-
-    @property
-    def has_oncotree_code(self) -> bool:
-        return (
-            self.oncotree_code is not None and self.oncotree_code.lower() != "unknown"
-        )
-
-    def inframe_deletion_matches_or_is_smaller(
-        self,
-        vua_hgvs: str,
-    ) -> bool:
-
-        # Can't compare if variant does not have HGVS values
-        # but return True if it's an exact match
-
-        if vua_hgvs.startswith("p."):
-            if self.hgvsp is None:
-                return False
-
-            if self.hgvsp == vua_hgvs:
-                return True
-
-        if vua_hgvs.startswith("c."):
-            if self.hgvsc is None:
-                return False
-
-            if self.hgvsc == vua_hgvs:
-                return True
-        # Look for smaller inframe deletions
-        try:
-            assessment_range = (
-                self._get_lower_and_upper_values_from_hgvs_for_inframe_deletion(
-                    vua_hgvs
-                )
-            )
-
-            this_range = (
-                self._get_lower_and_upper_values_from_hgvs_for_inframe_deletion(
-                    self.hgvsp
-                )
-                if vua_hgvs.startswith("p.")
-                else self._get_lower_and_upper_values_from_hgvs_for_inframe_deletion(
-                    self.hgvsc
-                )
-            )
-
-        except (ValueError, TypeError):
-            logger.debug(
-                "Inframe deletion had hgvsp=%s or hgvsc=%s without numeric value",
-                self.hgvsp,
-                self.hgvsc,
-            )
-            return False
-
-        # Same size but not exact match (e.g. delins)
-        if (
-            this_range[0] == assessment_range[0]
-            and this_range[1] == assessment_range[1]
-        ):
-            return False
-
-        # This deletion lies within the assessed region
-        return (
-            this_range[0] >= assessment_range[0]
-            and this_range[1] <= assessment_range[1]
-        )
-
-    # Should throw a value error if the HGVS string does not contain a numeric value
-    @staticmethod
-    def _get_lower_and_upper_values_from_hgvs_for_inframe_deletion(
-        hgvs: str,
-    ) -> tuple[int, int]:
-
-        if "_" in hgvs:
-            lower, upper = hgvs.split("_", 1)
-
-            lower_num = int(re.sub(r"[^0-9]", "", lower))
-
-            upper_num = int(re.sub(r"[^0-9]", "", upper))
-
-            return lower_num, upper_num
-
-        value = int(re.sub(r"[^0-9]", "", hgvs))
-
-        return value, value
