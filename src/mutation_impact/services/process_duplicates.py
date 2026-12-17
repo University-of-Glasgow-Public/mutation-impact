@@ -27,10 +27,14 @@ TUMOUR_PRIORITY = [
 def has_age(record):
     # second conditional is used to return false where age as an int is an approximation
     # resuting from instances where original age was "withheld", "unknown" or "<17".
+    # In v20.0, 1542 records have -1 as the age in dayes.
     return record.age_in_days is not None and record.age_in_days >= 0
 
 
 def has_seq_year(record):
+    # No second conditional is applied here as this is the last resort so we want to
+    # consider samples even if they have a nonsense year. In v20.0 this applies to 277
+    # records.
     return record.seq_year is not None
 
 
@@ -63,7 +67,8 @@ def select_most_recent(records):
                 r.seq_year,
             ),
         )
-
+    # In v20.0 we should never reach this code block as all records have a
+    # seq year even if its a nonsense value of -1 (n=277)
     logger.warning(
         "Patient samples %s have no age or seq_year",
         [r.sample for r in records],

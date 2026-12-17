@@ -217,6 +217,47 @@ def test_selects_highest_age_in_seq_years_with_negative_age():
     assert result is newer
 
 
+def test_selects_something_with_negative_age_and_year():
+    older = ClinicalRecord(
+        sample="S1",
+        age_in_days=-1,
+        seq_year=-1,
+        oncotree_code="BRCA",
+    )
+
+    newer = ClinicalRecord(
+        sample="S2",
+        age_in_days=-1,
+        seq_year=-1,
+        oncotree_code="BRCA",
+    )
+
+    result = select_most_recent([older, newer])
+
+    assert result is newer or result is older
+
+
+def test_selects_brca_with_negative_age_and_year():
+    older = ClinicalRecord(
+        sample="S1",
+        age_in_days=-1,
+        seq_year=-1,
+        oncotree_code="UNKNOWN",
+    )
+
+    newer = ClinicalRecord(
+        sample="S2",
+        age_in_days=-1,
+        seq_year=-1,
+        oncotree_code="BRCA",
+    )
+
+    result = select_most_recent([older, newer])
+
+    assert result is newer
+
+
+# This is a redundent test in since it should never happen.
 def test_selects_none_with_no_age_or_seq_year():
     older = ClinicalRecord(
         sample="S1",

@@ -43,6 +43,9 @@ def test_find_kras_missense_variants():
             assert result["hgvsp"] == "p.G12D"
 
 
+# --------------INFRAME INDEL TESTS--------------------
+
+
 @pytest.mark.asyncio
 async def test_find_matching_inframe_deletions():
     count = 0
@@ -94,6 +97,22 @@ async def test_find_matching_inframe_deletions():
     assert count == 0
 
 
+# CREBBP	NM_004380.3	c.5039_5041del p.(Ser1680del)	In frame deletion
+@pytest.mark.asyncio
+async def test_find_matching_inframe_deletions_CREBBP():
+
+    await init_database()
+    count = 0
+    alt_muts = set()
+    mutations = await find_matching_inframe_deletions("CREBBP", "c.5039_5041del")
+    assert len(mutations) == 152
+    for mutation in mutations:
+        if mutation.hgvsc != "c.5039_5041del":
+            alt_muts.add(mutation.hgvsc)
+            count += 1
+    assert count == 0
+
+
 @pytest.mark.asyncio
 async def test_find_matching_inframe_insertions_ERRB2():
 
@@ -102,6 +121,9 @@ async def test_find_matching_inframe_insertions_ERRB2():
         "ERBB2", "c.2313_2324dup"
     )
     assert len(mutations) == 345
+
+
+# --------------MISSENSE VARIANT TESTS--------------------
 
 
 # KIT	NM_000222.3	c.1676T>G p.(Val559Gly)	Missense
@@ -191,6 +213,42 @@ async def test_find_matching_missense_variants_RUNX1_E395K():
     assert len(mutations) == 13
 
 
+# PTPN11	NM_002834.4	c.1504T>C p.(Ser502Pro)	Missense
+@pytest.mark.asyncio
+async def test_find_matching_missense_variants_PTPN11_Ser502Pro():
+
+    await init_database()
+    mutations = await find_matching_mutations_by_gene_and_protein_change(
+        "PTPN11", "p.(Ser502Pro)"
+    )
+    assert len(mutations) == 40
+
+
+# KMT2D	NM_003482.4	c.15536G>A p.(Arg5179His)	Missense
+@pytest.mark.asyncio
+async def test_find_matching_missense_variants_KMT2D_Arg5179His():
+
+    await init_database()
+    mutations = await find_matching_mutations_by_gene_and_protein_change(
+        "KMT2D", "p.(Arg5179His)"
+    )
+    assert len(mutations) == 31
+
+
+# SOCS1	NM_003745.2	c.7G>A p.(Ala3Thr)	Missense
+@pytest.mark.asyncio
+async def test_find_matching_missense_variants_SOCS1_Ala3Thr():
+
+    await init_database()
+    mutations = await find_matching_mutations_by_gene_and_protein_change(
+        "SOCS1", "p.(Ala3Thr)"
+    )
+    assert len(mutations) == 17
+
+
+# --------------START LOSS VARIANT TESTS--------------------
+
+
 # EZH2	NM_004456.4	c.1A>G	Start Loss
 @pytest.mark.asyncio
 async def test_find_matching_start_lost_EZH2():
@@ -202,14 +260,7 @@ async def test_find_matching_start_lost_EZH2():
     assert len(mutations) == 4
 
 
-@pytest.mark.asyncio
-async def test_find_matching_splice_TNFRSF14():
-
-    await init_database()
-    mutations = await find_matching_mutations_by_gene_and_genomic_change(
-        "TNFRSF14", "c.694+2T>G"
-    )
-    assert len(mutations) == 1
+# --------------NONSENSE VARIANT TESTS--------------------
 
 
 # EGFR	NM_005228.5	c.2602G>T .p(Glu868*)	Nonsense
@@ -333,16 +384,37 @@ async def test_find_matching_nonsense_CXCR4_Ser338():
     assert len(mutations) == 114
 
 
+# --------------SPLICE VARIANT TESTS--------------------
+
+
 # TNFRSF14	NM_003820.4	c.694+2T>G p.?	Splice
-# CREBBP	NM_004380.3	c.5039_5041del p.(Ser1680del)	In frame deletion
+@pytest.mark.asyncio
+async def test_find_matching_splice_TNFRSF14_694():
+
+    await init_database()
+    mutations = await find_matching_mutations_by_gene_and_genomic_change(
+        "TNFRSF14", "c.694+2T>G"
+    )
+    assert len(mutations) == 1
+
 
 # DNMT3A	NM_022552.4	c.1555-2A>G p.?	Splice
+@pytest.mark.asyncio
+async def test_find_matching_splice_DNMT3A_1555():
 
+    await init_database()
+    mutations = await find_matching_mutations_by_gene_and_genomic_change(
+        "DNMT3A", "c.1555-2A>G"
+    )
+    assert len(mutations) == 5
 
-# PTPN11	NM_002834.4	c.1504T>C p.(Ser502Pro)	Missense
 
 # STAG2	NM_001042749.2	c.2265+2T>A p.?	Splice
-# KMT2D	NM_003482.4	c.15536G>A p.(Arg5179His)	Missense
+@pytest.mark.asyncio
+async def test_find_matching_splice_STAG2_2265():
 
-#
-# SOCS1	NM_003745.2	c.7G>A p.(Ala3Thr)	Missense
+    await init_database()
+    mutations = await find_matching_mutations_by_gene_and_genomic_change(
+        "STAG2", "c.2265+2T>A"
+    )
+    assert len(mutations) == 2
