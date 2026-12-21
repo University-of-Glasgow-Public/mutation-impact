@@ -21,9 +21,10 @@ class MutationSearchRequest(BaseModel):
         limit (int): The maximum number of records to return. Default is 100."""
 
     gene: str
-    hgvsc: str | None = None
+    hgvs: str | None = None
     protpos: int | None = None
     variant_classifications: list[str] | None = None
-    variant_consequences: list[str] | None = None
+    consequence: str | None = None
+    oncotree_code: str | None = None
     skip: int = 0
     limit: int = 50000  #

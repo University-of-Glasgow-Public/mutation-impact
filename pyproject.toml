@@ -7,9 +7,12 @@ requires-python = ">=3.13"
 dependencies = [
     "beanie>=2.2.0",
     "fastapi>=0.165.1",
+    "httpx>=0.29.0",
+    "plotly>=7.2.0",
     "pymongo>=4.14.1",
     "pytest>=9.2.0",
     "snakemake>=9.27.2",
+    "streamlit>=1.68.0",
 ]
 
 [dependency-groups]

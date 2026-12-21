@@ -47,6 +47,8 @@ def select_most_recent(records):
     least one record has an age than is not -1.
     Second preference: more coarse-grained highest seq_year to be
     used if all record ages are -1.
+    Where samples are otherwise equally ranked, use sample ID as a
+    deterministic tie-breaker to ensure reproducible mutation prevalence.
     """
     with_age = [r for r in records if has_age(r)]
     if with_age:
@@ -55,6 +57,7 @@ def select_most_recent(records):
             key=lambda r: (
                 r.oncotree_code and r.oncotree_code.lower() != "unknown",
                 r.age_in_days,
+                r.sample,
             ),
         )
 
@@ -65,6 +68,7 @@ def select_most_recent(records):
             key=lambda r: (
                 r.oncotree_code and r.oncotree_code.lower() != "unknown",
                 r.seq_year,
+                r.sample,
             ),
         )
     # In v20.0 we should never reach this code block as all records have a
@@ -112,6 +116,7 @@ async def process_clinicals(log_filename: str) -> None:
     )
     await init_database()
     clinicals = await Clinical.find_all().to_list()
+    # ambiguities = find_tied_records(clinicals)
     selected_ids = select_canonical_records(clinicals)
     # Flag selected records
     for selected_id in selected_ids:
@@ -178,6 +183,91 @@ def select_canonical_records(records: list[Clinical]) -> list[ObjectId]:
     )
 
     return selected_ids
+
+
+def find_tied_records(records: list[Clinical]) -> list[list[Clinical]]:
+    patients = defaultdict(list)
+
+    """
+    Can be used to quantify tied clinical records that have the same sample type
+    age or seq year, that all have a known oncotree code
+    """
+    for record in records:
+        patients[record.patient].append(record)
+
+    tied_groups = []
+
+    for patient_records in patients.values():
+        if len(patient_records) < 2:
+            continue
+
+        # Find the highest-priority sample type present
+        for sample_type in TUMOUR_PRIORITY:
+            matching = [r for r in patient_records if r.sample_type == sample_type]
+
+            if matching:
+                break
+        else:
+            continue
+
+        if len(matching) < 2:
+            continue
+
+        # Apply the same age/year decision as select_most_recent
+        with_age = [r for r in matching if has_age(r)]
+
+        if with_age:
+            candidates = with_age
+
+            def key(r):
+                return (
+                    bool(r.oncotree_code) and r.oncotree_code.lower() != "unknown",
+                    r.age_in_days,
+                )
+
+        else:
+            candidates = [r for r in matching if has_seq_year(r)]
+
+            if not candidates:
+                continue
+
+            def key(r):
+                return (
+                    bool(r.oncotree_code) and r.oncotree_code.lower() != "unknown",
+                    r.seq_year,
+                )
+
+        # Identify all records sharing the highest ranking
+        highest_key = max(key(r) for r in candidates)
+
+        tied = [r for r in candidates if key(r) == highest_key]
+
+        if len(tied) > 1:
+            tied_groups.append(tied)
+
+    logger.warning("Patients with tied canonical candidates: %d", len(tied_groups))
+
+    logger.warning(
+        "Total records involved: %d", sum(len(group) for group in tied_groups)
+    )
+
+    logger.warning(
+        "Alternative samples: %d",
+        sum(len(group) - 1 for group in tied_groups),
+    )
+    for group in tied_groups:
+        logger.warning("Patient: %s", group[0].patient)
+
+        for record in group:
+            logger.warning(
+                "Sample %s, %s, %s, %s, %s",
+                record.sample,
+                record.sample_type,
+                record.age_in_days,
+                record.seq_year,
+                record.oncotree_code,
+            )
+    return tied_groups
 
 
 if __name__ == "__main__":

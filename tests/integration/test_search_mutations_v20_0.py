@@ -3,28 +3,30 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from mutation_impact import constants
 from mutation_impact.api.main import app
 from mutation_impact.database.connection import init_database
 from mutation_impact.services.mutation_service import (
+    aggregate_mutations,
     find_matching_inframe_deletions,
     find_matching_mutations_by_gene_and_consequence_contains,
     find_matching_mutations_by_gene_and_genomic_change,
     find_matching_mutations_by_gene_and_protein_change,
     find_matching_nonsense_mutations_by_gene_and_protein_position,
+    get_mutation_hotspots,
 )
 
+# API tests
 
-def test_find_kras_missense_variants():
+
+def test_find_kras_missense_variant_aggregations():
 
     with TestClient(app) as client:
         response = client.post(
             "/mutations/search",
             json={
                 "gene": "KRAS",
-                "hgvsc": "c.35G>A",
-                "variant_classifications": [
-                    "Missense_Mutation",
-                ],
+                "hgvs": "p.G12D",
             },
         )
 
@@ -32,15 +34,152 @@ def test_find_kras_missense_variants():
 
         results = response.json()
 
-        assert len(results) == 11293
+        assert results["total"] == 11277
+        assert len(results["hgvsc"]) == 2
+        assert len(results["hgvsp"]) == 1
+        assert results["hgvsp"]["p.G12D"] == 11277
+        assert results["hgvsc"]["c.35G>A"] == 11276
+        assert results["hgvsc"]["c.33_35delinsAGA"] == 1
+        assert results["oncotree_code"]["PAAD"] == 3811
 
-        for result in results:
-            assert result["gene"] == "KRAS"
-            assert result["protpos"] == 12
-            assert result["variant_classification"] == "Missense_Mutation"
-            assert result["consequence"] == "missense_variant"
-            assert result["hgvsc"] == "c.35G>A"
-            assert result["hgvsp"] == "p.G12D"
+
+# EGFR	NM_005228.5	c.2602G>T .p(Glu868*)	Nonsense
+def test_find_egfr_nonsense_variant_aggregations():
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/mutations/search",
+            json={
+                "gene": "EGFR",
+                "protpos": 868,
+            },
+        )
+
+        assert response.status_code == 200
+
+        results = response.json()
+        assert results["total"] == 96
+
+
+# DNMT3A	NM_022552.4	c.1555-2A>G p.?	Splice
+def test_find_DNMT3A_splice_acceptor_variant_aggregations():
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/mutations/search",
+            json={
+                "gene": "DNMT3A",
+                "hgvs": "c.1555-2A>G",
+            },
+        )
+
+        assert response.status_code == 200
+
+        results = response.json()
+
+        assert results["total"] == 5
+        assert len(results["hgvsc"]) == 1
+
+
+# STAG2	NM_001042749.2	c.2265+2T>A p.?	Splice
+def test_find_STAG2_splice_donor_variant_aggregations():
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/mutations/search",
+            json={
+                "gene": "STAG2",
+                "hgvs": "c.2265+2T>A",
+            },
+        )
+
+        assert response.status_code == 200
+
+        results = response.json()
+
+        assert results["total"] == 2
+        assert len(results["hgvsc"]) == 1
+
+
+# "ERBB2", "c.2313_2324dup"
+def test_find_ERBB2_inframe_insertion_aggregations():
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/mutations/search",
+            json={
+                "gene": "ERBB2",
+                "hgvs": "c.2313_2324dup",
+            },
+        )
+
+        assert response.status_code == 200
+
+        results = response.json()
+
+        assert results["total"] == 345
+        assert len(results["hgvsc"]) == 1
+
+
+# CREBBP	NM_004380.3	c.5039_5041del p.(Ser1680del)	In frame deletion
+def test_find_CREBBP_inframe_deletion_aggregations():
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/mutations/search",
+            json={
+                "gene": "CREBBP",
+                "hgvs": "c.5039_5041del",
+                "consequence": constants.INFRAME_DELETION_CONSEQUENCE,
+            },
+        )
+
+        assert response.status_code == 200
+
+        results = response.json()
+
+        assert results["total"] == 152
+        assert len(results["hgvsc"]) == 1
+
+
+# "TP53", "c.480_485del"
+def test_find_TP53_inframe_deletion_aggregations():
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/mutations/search",
+            json={
+                "gene": "TP53",
+                "hgvs": "c.480_485del",
+                "consequence": constants.INFRAME_DELETION_CONSEQUENCE,
+            },
+        )
+
+        assert response.status_code == 200
+
+        results = response.json()
+
+        assert results["total"] == 9
+        assert len(results["hgvsc"]) == 2
+
+
+# EZH2	NM_004456.4	c.1A>G	Start Loss
+def test_find_EZH2_start_lost_aggregations():
+    with TestClient(app) as client:
+        response = client.post(
+            "/mutations/search",
+            json={
+                "gene": "EZH2",
+                "consequence": constants.START_LOST_CONSEQUENCE,
+            },
+        )
+
+        assert response.status_code == 200
+
+        results = response.json()
+
+        assert results["total"] == 4
+        assert len(results["hgvsc"]) == 2
 
 
 # --------------INFRAME INDEL TESTS--------------------
@@ -57,8 +196,8 @@ async def test_find_matching_inframe_deletions():
             alt_muts.add(mutation.hgvsc)
             count += 1
     print(alt_muts)
-    assert len(mutations) == 1349
-    assert count == 77
+    assert len(mutations) == 1356
+    assert count == 76
     assert "c.2237_2248del" in alt_muts
     assert "c.2235_2246del" in alt_muts
     assert "c.2240_2248del" in alt_muts
@@ -156,7 +295,7 @@ async def test_find_matching_missense_variants_BRAF_Val600Arg():
     mutations = await find_matching_mutations_by_gene_and_protein_change(
         "BRAF", "p.(Val600Arg)"
     )
-    assert len(mutations) == 74
+    assert len(mutations) == 73
 
 
 # BRAF	NM_004333.6	c.1780G>A p.(Asp594Asn)	Missense
@@ -167,7 +306,7 @@ async def test_find_matching_missense_variants_BRAF_Asp594Asn():
     mutations = await find_matching_mutations_by_gene_and_protein_change(
         "BRAF", "p.(Asp594Asn)"
     )
-    assert len(mutations) == 280
+    assert len(mutations) == 282
 
 
 @pytest.mark.asyncio
@@ -271,7 +410,7 @@ async def test_find_matching_nonsense_EGFR_Glu868():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "EGFR", 868
     )
-    assert len(mutations) == 95
+    assert len(mutations) == 96
 
 
 # TP53	NM_000546.6	c.892G>T p.(Glu298*)	Nonsense
@@ -282,7 +421,7 @@ async def test_find_matching_nonsense_TP53_Glu298():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "TP53", 298
     )
-    assert len(mutations) == 6304
+    assert len(mutations) == 6303
 
 
 # TP53	NM_000546.6	c.880del p.(Glu294Serfs*51)	Frameshift
@@ -293,7 +432,7 @@ async def test_find_matching_nonsense_TP53_Glu294():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "TP53", 294
     )
-    assert len(mutations) == 6730
+    assert len(mutations) == 6729
 
 
 # TP53	NM_000546.6	c.880del p.(Glu294Serfs*51)	Frameshift
@@ -304,7 +443,7 @@ async def test_find_matching_nonsense_TP53_Ser46():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "TP53", 46
     )
-    assert len(mutations) == 25726
+    assert len(mutations) == 25717
 
 
 # EZH2	NM_004456.4	c.2203C>T p.(Gln735*)	Nonsense
@@ -326,7 +465,7 @@ async def test_find_matching_nonsense_CEBPA_Gln47():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "CEBPA", 47
     )
-    assert len(mutations) == 175
+    assert len(mutations) == 170
 
 
 # TET2	NM_001127208.3	c.2158C>T p.(Gln720*)	Nonsense
@@ -337,7 +476,7 @@ async def test_find_matching_nonsense_TET2_Gln720():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "TET2", 720
     )
-    assert len(mutations) == 3101
+    assert len(mutations) == 3112
 
 
 # DNMT3A	NM_022552.4	c.2693_2714del p.(Ile898Argfs*17)	Frameshift
@@ -348,7 +487,7 @@ async def test_find_matching_nonsense_DNMT3A_Ile898():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "DNMT3A", 898
     )
-    assert len(mutations) == 36
+    assert len(mutations) == 35
 
 
 # CD58	NM_001779.3	c.152dup p.(Leu51Phefs*12)	Frameshift
@@ -370,7 +509,7 @@ async def test_find_matching_nonsense_TET2_Ala1196():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "TET2", 1196
     )
-    assert len(mutations) == 1828
+    assert len(mutations) == 1827
 
 
 # CXCR4	NM_003467.3	c.1013C>G p.(Ser338*)	Nonsense
@@ -381,7 +520,7 @@ async def test_find_matching_nonsense_CXCR4_Ser338():
     mutations = await find_matching_nonsense_mutations_by_gene_and_protein_position(
         "CXCR4", 338
     )
-    assert len(mutations) == 114
+    assert len(mutations) == 115
 
 
 # --------------SPLICE VARIANT TESTS--------------------
@@ -418,3 +557,24 @@ async def test_find_matching_splice_STAG2_2265():
         "STAG2", "c.2265+2T>A"
     )
     assert len(mutations) == 2
+
+
+@pytest.mark.asyncio
+async def test_aggregate_mutations_splice_STAG2_2265():
+
+    await init_database()
+
+    query = {"gene": "STAG2", "hgvsc": "c.2265+2T>A"}
+    mutations = await aggregate_mutations(query)
+    assert mutations["total"] == 2
+
+
+# Test mutation hotpots
+
+
+@pytest.mark.asyncio
+async def test_find_KRAS_hotspots():
+
+    await init_database()
+    hotspots = await get_mutation_hotspots("KRAS", constants.MISSENSE_CONSEQUENCE)
+    print(hotspots)

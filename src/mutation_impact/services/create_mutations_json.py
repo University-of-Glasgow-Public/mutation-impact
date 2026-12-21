@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from mutation_impact.database.connection import init_database
-from mutation_impact.domain.clinical import Clinical
+from mutation_impact.services.clinical_service import find_selected_clinical_by_sample
 
 logger = logging.getLogger(__name__)
 
@@ -39,10 +39,11 @@ async def process_mutations_extended(
             fields = line.rstrip("\n").split("\t")
             sample_id = fields[16]
 
-            clinical = await Clinical.find_one(
-                Clinical.sample == sample_id,
-                Clinical.selected_for_prevalence == True,  # noqa: E712
-            )
+            # clinical = await Clinical.find_one(
+            #     Clinical.sample == sample_id,
+            #     Clinical.selected_for_prevalence == True,  # noqa: E712
+            # )
+            clinical = await find_selected_clinical_by_sample(sample_id)
 
             if clinical is None:
 

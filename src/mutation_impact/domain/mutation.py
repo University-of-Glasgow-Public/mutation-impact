@@ -108,7 +108,7 @@ class Mutation(Document):
     hgvsp: str | None = None
 
     # Transcript_ID
-    ensemble_transcript_id: str | None = None
+    ensembl_transcript_id: str | None = None
 
     # RefSeq
     refseq: str | None = None
@@ -137,7 +137,6 @@ class Mutation(Document):
     assay_id: str | None = None
     cancer_type: str | None = None
     cancer_type_detailed: str | None = None
-    cancer_type_high_level: str | None = None
 
     # GENIE dataset version derived from the output filename
     genie_version: str | None = None
