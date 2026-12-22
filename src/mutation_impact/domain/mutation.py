@@ -1,8 +1,4 @@
-import logging
-
 from beanie import Document
-
-logger = logging.getLogger(__name__)
 
 
 class Mutation(Document):

@@ -64,6 +64,8 @@ async def aggregate_mutations(query: str) -> dict:
     Returns a dictionary with total matching and counts of discrete hgvsp
     hgvsc and oncotree code values in the hgvsp, hgvsc amd oncotree_code
     nested dictionaries respectively.
+    TODO: improve sorting of hgvsc based on genomic coordinates for those
+    where count is equal.
     """
     pipeline = [
         {"$match": query},
@@ -75,18 +77,20 @@ async def aggregate_mutations(query: str) -> dict:
                         "$group": {
                             "_id": "$hgvsp",
                             "count": {"$sum": 1},
+                            "protpos": {"$min": "$protpos"},
                         }
                     },
-                    {"$sort": {"count": -1}},
+                    {"$sort": {"count": -1, "protpos": 1, "_id": 1}},
                 ],
                 "hgvsc": [
                     {
                         "$group": {
                             "_id": "$hgvsc",
                             "count": {"$sum": 1},
+                            "protpos": {"$min": "$protpos"},
                         }
                     },
-                    {"$sort": {"count": -1}},
+                    {"$sort": {"count": -1, "protpos": 1, "_id": 1}},
                 ],
                 "oncotree_code": [
                     {
@@ -95,7 +99,16 @@ async def aggregate_mutations(query: str) -> dict:
                             "count": {"$sum": 1},
                         }
                     },
-                    {"$sort": {"count": -1}},
+                    {"$sort": {"count": -1, "_id": 1}},
+                ],
+                "cancer_type": [
+                    {
+                        "$group": {
+                            "_id": "$cancer_type",
+                            "count": {"$sum": 1},
+                        }
+                    },
+                    {"$sort": {"count": -1, "_id": 1}},
                 ],
             }
         },
@@ -113,6 +126,7 @@ async def aggregate_mutations(query: str) -> dict:
         "oncotree_code": {
             item["_id"]: item["count"] for item in result["oncotree_code"]
         },
+        "cancer_type": {item["_id"]: item["count"] for item in result["cancer_type"]},
     }
 
 

@@ -17,8 +17,10 @@ class MutationSearchRequest(BaseModel):
         to filter by.
         variant_consequences (list[str] | None): A list of variant consequences to
         filter by.
+        oncotree_code:the oncotree disease code.
         skip (int): The number of records to skip in the result set. Default is 0.
-        limit (int): The maximum number of records to return. Default is 100."""
+        limit (int): The maximum number of records to return.
+    """
 
     gene: str
     hgvs: str | None = None

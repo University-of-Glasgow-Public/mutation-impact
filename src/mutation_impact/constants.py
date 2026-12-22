@@ -17,3 +17,6 @@ NONSENSE_CLASSIFICATIONS = [
     "Frame_Shift_Ins",
     "Nonsense_Mutation",
 ]
+
+# Miscellaneous
+UNSPECIFIED = "Unspecified"

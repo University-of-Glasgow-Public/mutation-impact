@@ -13,10 +13,11 @@ from mutation_impact.services.mutation_service import (
     find_matching_mutations_by_gene_and_genomic_change,
     find_matching_mutations_by_gene_and_protein_change,
     find_matching_nonsense_mutations_by_gene_and_protein_position,
-    get_mutation_hotspots,
 )
 
 # API tests
+# Integration test that the agrregation is composed of the correct
+# entries in the correct order.
 
 
 def test_find_kras_missense_variant_aggregations():
@@ -41,6 +42,11 @@ def test_find_kras_missense_variant_aggregations():
         assert results["hgvsc"]["c.35G>A"] == 11276
         assert results["hgvsc"]["c.33_35delinsAGA"] == 1
         assert results["oncotree_code"]["PAAD"] == 3811
+        assert list(results["oncotree_code"])[0] == "PAAD"
+        assert results["oncotree_code"]["COAD"] == 1756
+        assert list(results["oncotree_code"])[1] == "COAD"
+        assert results["oncotree_code"]["LUAD"] == 1212
+        assert list(results["oncotree_code"])[2] == "LUAD"
 
 
 # EGFR	NM_005228.5	c.2602G>T .p(Glu868*)	Nonsense
@@ -59,6 +65,16 @@ def test_find_egfr_nonsense_variant_aggregations():
 
         results = response.json()
         assert results["total"] == 96
+        assert results["hgvsp"]["p.R973*"] == 8
+        assert list(results["hgvsp"])[0] == "p.R973*"
+        assert results["hgvsp"]["p.E884*"] == 2
+        assert list(results["hgvsp"])[9] == "p.E884*"
+        assert results["hgvsc"]["c.2917C>T"] == 7
+        assert list(results["hgvsc"])[0] == "c.2917C>T"
+        assert results["oncotree_code"]["COAD"] == 9
+        assert list(results["oncotree_code"])[0] == "COAD"
+        assert results["oncotree_code"]["IDC"] == 5
+        assert list(results["oncotree_code"])[4] == "IDC"
 
 
 # DNMT3A	NM_022552.4	c.1555-2A>G p.?	Splice
@@ -79,6 +95,16 @@ def test_find_DNMT3A_splice_acceptor_variant_aggregations():
 
         assert results["total"] == 5
         assert len(results["hgvsc"]) == 1
+        assert results["oncotree_code"]["AITL"] == 1
+        assert list(results["oncotree_code"])[0] == "AITL"
+        assert results["oncotree_code"]["CHS"] == 1
+        assert list(results["oncotree_code"])[1] == "CHS"
+        assert results["oncotree_code"]["COAD"] == 1
+        assert list(results["oncotree_code"])[2] == "COAD"
+        assert results["oncotree_code"]["MFS"] == 1
+        assert list(results["oncotree_code"])[3] == "MFS"
+        assert results["oncotree_code"]["PAAD"] == 1
+        assert list(results["oncotree_code"])[4] == "PAAD"
 
 
 # STAG2	NM_001042749.2	c.2265+2T>A p.?	Splice
@@ -99,6 +125,10 @@ def test_find_STAG2_splice_donor_variant_aggregations():
 
         assert results["total"] == 2
         assert len(results["hgvsc"]) == 1
+        assert results["oncotree_code"]["GB"] == 1
+        assert list(results["oncotree_code"])[0] == "GB"
+        assert results["oncotree_code"]["MUP"] == 1
+        assert list(results["oncotree_code"])[1] == "MUP"
 
 
 # "ERBB2", "c.2313_2324dup"
@@ -119,6 +149,10 @@ def test_find_ERBB2_inframe_insertion_aggregations():
 
         assert results["total"] == 345
         assert len(results["hgvsc"]) == 1
+        assert results["oncotree_code"]["LUAD"] == 260
+        assert list(results["oncotree_code"])[0] == "LUAD"
+        assert results["oncotree_code"]["NSCLC"] == 10
+        assert list(results["oncotree_code"])[1] == "NSCLC"
 
 
 # CREBBP	NM_004380.3	c.5039_5041del p.(Ser1680del)	In frame deletion
@@ -140,6 +174,10 @@ def test_find_CREBBP_inframe_deletion_aggregations():
 
         assert results["total"] == 152
         assert len(results["hgvsc"]) == 1
+        assert results["oncotree_code"]["FL"] == 55
+        assert list(results["oncotree_code"])[0] == "FL"
+        assert results["oncotree_code"]["DLBCLNOS"] == 15
+        assert list(results["oncotree_code"])[1] == "DLBCLNOS"
 
 
 # "TP53", "c.480_485del"
@@ -161,6 +199,10 @@ def test_find_TP53_inframe_deletion_aggregations():
 
         assert results["total"] == 9
         assert len(results["hgvsc"]) == 2
+        assert results["oncotree_code"]["CUP"] == 2
+        assert list(results["oncotree_code"])[0] == "CUP"
+        assert results["oncotree_code"]["BRCA"] == 1
+        assert list(results["oncotree_code"])[1] == "BRCA"
 
 
 # EZH2	NM_004456.4	c.1A>G	Start Loss
@@ -180,6 +222,11 @@ def test_find_EZH2_start_lost_aggregations():
 
         assert results["total"] == 4
         assert len(results["hgvsc"]) == 2
+
+        assert results["oncotree_code"]["AML"] == 1
+        assert list(results["oncotree_code"])[0] == "AML"
+        assert results["oncotree_code"]["AMLNOS"] == 1
+        assert list(results["oncotree_code"])[1] == "AMLNOS"
 
 
 # --------------INFRAME INDEL TESTS--------------------
@@ -572,9 +619,18 @@ async def test_aggregate_mutations_splice_STAG2_2265():
 # Test mutation hotpots
 
 
-@pytest.mark.asyncio
-async def test_find_KRAS_hotspots():
+def test_find_BRAF_hotspots():
 
-    await init_database()
-    hotspots = await get_mutation_hotspots("KRAS", constants.MISSENSE_CONSEQUENCE)
-    print(hotspots)
+    with TestClient(app) as client:
+        response = client.post(
+            "/hotspots/search",
+            json={
+                "gene": "BRAF",
+            },
+        )
+
+        assert response.status_code == 200
+
+        results = response.json()
+
+        assert results["469"]["G469A"] == 373
